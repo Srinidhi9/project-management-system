@@ -20,7 +20,7 @@ use Laravel\Passport\Token;
 use Laravel\Passport\RefreshToken;
 use Nyholm\Psr7\Response as Psr7Response;
 use Psr\Http\Message\ServerRequestInterface;
- 
+ //--- IGNORE ---
 class AuthController extends Controller
 {
     use HandlesOAuthErrors, ConvertsPsrResponses;
