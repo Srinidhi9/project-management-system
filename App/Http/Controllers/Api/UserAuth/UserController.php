@@ -1,0 +1,210 @@
+<?php
+
+namespace App\Http\Controllers\Api\UserAuth;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Passport\RefreshToken;
+use Laravel\Passport\Token;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
+
+class UserController extends Controller
+{
+    /**
+     * Display a listing of users (Admin only).
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function index(Request $request)
+    {
+        if (!auth()->user()->is_admin) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. Only admins can register users.'
+            ], 403);
+        }
+
+        // Fetch all users
+        $users = User::all();
+
+        return response()->json([
+            'success' => true,
+            'data' => $users
+        ], 200);
+    } // End Function
+
+    /**
+     * Method to display the logged-in user's profile details.
+     * @return JsonResponse
+     * @throws Exception
+     */
+    public function getUserProfile(): JsonResponse
+    {
+        try {
+            $user = Auth::user();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not found.'
+                ], 404);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $user
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 500);
+        }
+    } // End Function
+
+    public function updatePersonal(Request $request, $id): JsonResponse
+    {
+        try {
+            $user = Auth::user();
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Unauthenticated user.'
+                ], 401);
+            }
+
+            $request->validate([
+                'first_name' => 'sometimes|required|string|max:255',
+                'last_name' => 'sometimes|required|string|max:255',
+                'email' => 'sometimes|required|email|unique:users,email,' . $user->id,
+                'phone_number' => 'sometimes|nullable|string|max:20',
+            ]);
+
+            $user->update($request->only([
+                'first_name',
+                'last_name',
+                'email',
+                'phone_number',
+            ]));
+
+            $user->refresh();
+
+            return response()->json([
+                'status' => 'Success',
+                'message' => 'User profile updated successfully.',
+                'data' => $user
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => $exception->getMessage(),
+            ], 500);
+        }
+    }
+
+    public function show($id): JsonResponse
+    {
+        try {
+            $authUser = Auth::user();
+
+            if (!$authUser) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Unauthenticated user.',
+                ], 401);
+            }
+
+            // Find the target user
+            $user = User::find($id);
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'User not found.',
+                ], 404);
+            }
+
+            // Prevent non-admins from viewing others
+            if ($authUser->id !== $user->id && !$authUser->is_admin) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'You are not authorized to view this user.',
+                ], 403);
+            }
+
+            return response()->json([
+                'status' => 'Success',
+                'data' => $user,
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'Error',    
+                 'message' => $exception->getMessage(),
+            ], 500);
+        }
+    }// End Function
+
+    /**
+     * allow to delete the User
+     * @param mixed $id
+     * @return JsonResponse
+     */
+    public function destroy($id): JsonResponse
+    {
+        try {
+            $authUser = Auth::user(); // Logged-in user
+
+            if (!$authUser) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Unauthenticated user.',
+                ], 401);
+            }
+
+            // Find the target user
+            $user = User::find($id);
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'User not found.',
+                ], 404);
+            }
+
+            // Prevent non-admins from deleting others
+            if ($authUser->id !== $user->id && !$authUser->is_admin) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You are not authorized to delete this user.',
+                ], 403);
+            }
+
+            // Perform delete
+            $user->delete();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'User deleted successfully.',
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], 500);
+        }
+    }// End Function
+
+}

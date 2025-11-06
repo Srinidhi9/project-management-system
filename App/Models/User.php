@@ -26,8 +26,6 @@ class User extends Authenticatable implements OAuthenticatable
         'first_name',
         'last_name',
         'email',
-        'password',
-        'email_verified_at',
         'phone_number',
         'two_factor_confirmed_at',
         'last_login',
@@ -41,8 +39,8 @@ class User extends Authenticatable implements OAuthenticatable
      * @var list<string>
      */
     protected $hidden = [
-        // 'password',
-        // 'remember_token',
+        'password',
+        'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
     ];
@@ -55,7 +53,7 @@ class User extends Authenticatable implements OAuthenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
+            // 'email_verified_at' => 'datetime',
         ];
     }
 }

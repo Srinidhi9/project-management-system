@@ -18,23 +18,11 @@ use Laravel\Passport\Http\Controllers\AccessTokenController;
 
 Route::post('/oauth/token', [AccessTokenController::class, 'issueToken'])
     ->name('passport.token');
+
 Route::prefix('v1')->group(function () {
 
     require __DIR__ . '/api/v1/users.php';
 
-    Route::group(['prefix' => 'user'], function () {
-
-        Route::post('enable/{id}', [TwoFactorController::class, 'store']);
-        Route::get('QRCode/{id}', [TwoFactorController::class, 'show']);
-        Route::get('recoveryCodes/{id}', [TwoFactorController::class, 'index']);
-        Route::delete('disable/{id}',[TwoFactorController::class, 'destroy']);
-
-        
-    });
-
-    Route::middleware('auth:api')->group(function () {
-        Route::post('passwordConfirmation/{id}', [TwoFactorController::class, 'passwordConfirmation']);
-    });
 
 });
 

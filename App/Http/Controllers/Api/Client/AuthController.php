@@ -62,19 +62,19 @@ class AuthController extends Controller
     {
         try {
             $params = $request->getParsedBody();
-            $email = $params['username'] ?? null;
-            $password = $params['password'] ?? null;
-            $client_id = $params['client_id'] ?? null;
-            $client_secret = $params['plain_secret'] ?? null;
+            $email = $params['username'];
+            $password = $params['password'];
+            $client_id = $params['client_id'];
+            $client_secret = $params['client_secret'];
  
-            // 1️ Authenticate user
+            // Authenticate user
             $this->authenticate($email, $password);
             $user = Auth::user();
             
             $user->update(['last_login' => now()]);
 
  
-            // 2️ Validate client credentials
+            //  Validate client credentials
             $client = DB::table('oauth_clients')
                 ->where('id', $client_id)
                 ->where('revoked', false)
@@ -87,7 +87,7 @@ class AuthController extends Controller
                 ], 404);
             }
  
-            // 3️ Ensure grant types include "password"
+            //  Ensure grant types include "password"
             $grantTypes = json_decode($client->grant_types, true);
             if (!in_array('password', $grantTypes)) {
                 return response()->json([
@@ -96,10 +96,10 @@ class AuthController extends Controller
                 ], 403);
             }
  
-            // 4️ Issue OAuth token
+            //  Issue OAuth token
             $tokenResponse = $this->issueToken($request);
  
-            // 5️ Return token + user info
+            //  Return token + user info
             return response()->json([
                 'status' => 'Success',
                 'user' => $user->only(['id', 'first_name', 'last_name', 'email', 'phone_number', 'is_admin', 'is_active', 'last_login']),

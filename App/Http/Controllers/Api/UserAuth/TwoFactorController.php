@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\UserAuth;
 
+use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Carbon\Carbon;
@@ -135,12 +136,14 @@ class TwoFactorController extends Controller
      * @return JsonResponse
      * @throws Exception
      */
-    public function store(EnableTwoFactorAuthentication $enable, $id):JsonResponse
+    public function store(EnableTwoFactorAuthentication $enable):JsonResponse
     {
         try {
-            $user = DB::table('users')->where('id',$id)->first();
+
+            $user = Auth::user();
             if ($user->two_factor_secret == null){
-                $enable(User::where('id',$id)->first());
+                $enable($user);
+
                 return response()->json([
                     'status' => 'success',
                     'message' => 'The two factor authentication is enabled successfully',

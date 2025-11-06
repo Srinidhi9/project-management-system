@@ -27,5 +27,28 @@ class DatabaseSeeder extends Seeder
             'is_admin' => true,
             'is_active' => true,
         ]);
+
+        User::insert([
+            'first_name' => 'Omincs',
+            'last_name' => 'User1',
+            'email' => 'user1@example.com',
+            'password' => Hash::make('User@123'),
+            'phone_number' => '1234567891',
+            'is_admin' => false,
+            'is_active' => true,
+            
+        ]);
+
+        User::insert([
+            'first_name' => 'Omincs',
+            'last_name' => 'User2',
+            'email' => 'user2@example.com',
+            'password' => Hash::make('User@123'),
+            'phone_number' => '1234567892',
+            'is_admin' => false,
+            'is_active' => true,
+            
+        ]);
+
     }
 }
