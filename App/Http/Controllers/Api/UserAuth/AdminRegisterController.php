@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules;
 use Exception;
 
 class AdminRegisterController extends Controller
@@ -33,9 +34,9 @@ public function register(Request $request)
         'last_name' => 'required|string|max:255',
         'email' => 'required|string|email|max:255|unique:users',
         'phone_number' => 'nullable|string|size:10',
-        'password' => ['required|confirmed', Rules\Password::defaults()],
+        'password' => ['required', 'confirmed', Rules\Password::defaults()],
         'is_admin' => 'required|boolean',
-        'is_active' => 'required|boolean',
+        // 'is_active' => 'required|boolean',
         'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
     ]);
 
@@ -47,6 +48,7 @@ public function register(Request $request)
     }
 
     $userData = [
+        'id' => $request->id,
         'first_name' => $request->first_name,
         'last_name' => $request->last_name,
         'email' => $request->email,
