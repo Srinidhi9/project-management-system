@@ -74,7 +74,7 @@ class AdminRegisterController extends Controller
                 'phone_number' => $request->phone_number,
                 'password' => Hash::make($request->password),
                 'is_admin' => $request->is_admin,
-                'is_active' => $request->true,
+                'is_active' => $request->is_active ?? true,
                 'profile_photo' => $path,
             ];
 
