@@ -24,8 +24,8 @@ class TwoFactorController extends Controller
     protected $verify_code = '';
 
     /**
-     * Summary of passwordConfirmation
-     * @param \Illuminate\Http\Request $request
+     * Confirm the user's password before performing sensitive actions.
+     * @param Request $request
      * @param mixed $id
      * @return JsonResponse
      */
@@ -35,31 +35,40 @@ class TwoFactorController extends Controller
             $request->validate([
                 'password' => 'required',
             ]);
-            $user = DB::table('users')->where('id',$id)->first();
-            if ($user){
-                $currentPassword = $request->password;
-                if (Hash::check($currentPassword,$user->password)) {
-                    return response()->json([
-                        'status' => 'success',
-                        'message' => 'Password confirmation is successful',
-                    ], 200);
-                } else {
-                    return response()->json([
-                        'status' => 'Error',
-                        'message' => 'Please enter the correct password',
-                    ], 400);
-                }
-            }else{
+
+            $user = User::find($id);
+
+            if (!$user) {
                 return response()->json([
-                    'status' => 'No Content',
-                    'message' => 'There is no relevant information for selected query'
-                ],210);
+                    'success' => false,
+                    'message' => 'No user found with the provided ID.'
+                ], 404);
             }
-        } catch (ValidationException $exception)
-        {
+
+            //Check if password matches the stored hash
+            if (Hash::check($request->password, $user->password)) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Password confirmation successful.',
+                ], 200);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Incorrect password. Please try again.',
+                ], 400);
+            }
+
+            } catch (ValidationException $e) {
             return response()->json([
-                'status' => 'Error',
-                'message' => $exception,
+                'success' => false,
+                'message' => 'Validation failed.',
+                'errors' => $e->errors(),
+            ], 422);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
             ], 500);
         }
     } // End Function
@@ -71,12 +80,21 @@ class TwoFactorController extends Controller
      * @return JsonResponse
      * @throws Exception
      */
-    public function show($id): JsonResponse
+    public function show(): JsonResponse
     {
         try {
-            $user = DB::table('users')->where('id',$id)->first();
+
+            $user = auth()->user(); 
+
+            if (!$user) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => 'Unauthenticated user.',
+            ], 401);
+        }
             if ($user->two_factor_secret != null){
-                $svg = User::where('id',$id)->first()->twoFactorQrCodeSvg();
+                $svg = $user->twoFactorQrCodeSvg();
+
                 return response()->json([
                     'status' => 'Success',
                     'svg' => $svg,
@@ -99,16 +117,25 @@ class TwoFactorController extends Controller
     /**
      * Get the Recovery Codes of the QR Code in case of mobile loss
      *
-     * @param  $id
      * @return JsonResponse
      * @throws Exception
      */
-    public function index($id):JsonResponse
+    public function index():JsonResponse
     {
         try {
-            $user = DB::table('users')->where('id',$id)->first();
+            
+            $user = Auth::user();
+
+            if (!$user) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => 'Unauthenticated user.',
+            ], 401);
+        }
             if ($user->two_factor_secret != null){
+
                 $recovery_codes = json_decode(decrypt($user->two_factor_recovery_codes));
+                
                 return response()->json([
                     'status' => 'Success',
                     'recoveryCodes' => $recovery_codes,
@@ -132,7 +159,6 @@ class TwoFactorController extends Controller
      * Enable two factor authentication for the user.
      *
      * @param  EnableTwoFactorAuthentication  $enable
-     * @param  $id
      * @return JsonResponse
      * @throws Exception
      */
@@ -167,16 +193,25 @@ class TwoFactorController extends Controller
      * Disable two factor authentication for the user.
      *
      * @param  DisableTwoFactorAuthentication  $disable
-     * @param  $id
      * @return JsonResponse
      * @throws Exception
      */
-    public function destroy(DisableTwoFactorAuthentication $disable, $id):JsonResponse
+    public function destroy(DisableTwoFactorAuthentication $disable):JsonResponse
     {
         try {
-            $user = DB::table('users')->where('id',$id)->first();
+
+            $user = auth()->user();
+
+             if (!$user) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => 'Unauthenticated user.',
+            ], 401);
+        }
             if ($user->two_factor_secret != null) {
-                $disable(User::where('id',$id)->first());
+
+                $disable($user);
+
                 return response()->json([
                     'status' => 'success',
                     'message' => 'The two factor authentication is disabled successfully',
