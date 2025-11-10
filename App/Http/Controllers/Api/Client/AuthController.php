@@ -30,8 +30,8 @@ class AuthController extends Controller
  
     /**
      * Summary of __construct
-     * @param \League\OAuth2\Server\AuthorizationServer $server
-     * @param \Laravel\Passport\TokenRepository $tokens
+     * @param AuthorizationServer $server
+     * @param TokenRepository $tokens
      */
     public function __construct(AuthorizationServer $server, TokenRepository $tokens)
     {
@@ -41,6 +41,8 @@ class AuthController extends Controller
  
     /**
      * Issue OAuth access token via Passport.
+     * @param ServerRequestInterface $request
+     * @return JsonResponse
      */
     public function issueToken(ServerRequestInterface $request): JsonResponse
     {
@@ -57,6 +59,8 @@ class AuthController extends Controller
  
     /**
      * User login using email/password and issue OAuth token.
+     * @param ServerRequestInterface $request
+     * @return JsonResponse
      */
     public function login(ServerRequestInterface $request): JsonResponse
     {
@@ -121,6 +125,8 @@ class AuthController extends Controller
  
     /**
      * Authenticate user credentials.
+     * @param mixed $email
+     * @param mixed $password
      */
     public function authenticate($email, $password): void
     {
@@ -137,6 +143,11 @@ class AuthController extends Controller
         RateLimiter::clear($this->throttleKey($email));
     }
  
+    /**
+     * Check Login Rate Limit
+     * @param mixed $email
+     * @return void
+     */
     protected function ensureIsNotRateLimited($email)
     {
         if (!RateLimiter::tooManyAttempts($this->throttleKey($email), 5)) {
@@ -156,7 +167,7 @@ class AuthController extends Controller
     }
 
     /**
-     * Summary of throttleKey
+     * Generate Throttle Key
      * @param mixed $email
      * @return string
      */
@@ -167,6 +178,7 @@ class AuthController extends Controller
  
     /**
      * Logout and revoke all tokens.
+     * @return JsonResponse
      */
     public function logout(): JsonResponse
     {
@@ -193,6 +205,8 @@ class AuthController extends Controller
 
     /**
      * Refresh OAuth token using an existing refresh token.
+     * @param ServerRequestInterface $request
+     * @return JsonResponse
      */
     public function refreshToken(ServerRequestInterface $request): JsonResponse
     {
@@ -209,7 +223,7 @@ class AuthController extends Controller
                 ], 422);
             }
 
-            // 1️ Validate OAuth client
+            //  Validate OAuth client
             $client = DB::table('oauth_clients')
                 ->where('id', $client_id)
                 ->where('revoked', false)
@@ -230,7 +244,7 @@ class AuthController extends Controller
                 ], 401);
             }
 
-            // 2️ Check grant type
+            //  Check grant type
             $grantTypes = json_decode($client->grant_types, true);
             if (!in_array('refresh_token', $grantTypes)) {
                 return response()->json([
@@ -239,7 +253,7 @@ class AuthController extends Controller
                 ], 403);
             }
 
-            // 3️ Manually build refresh token request
+            //  Manually build refresh token request
             $psrRequest = $request->withParsedBody([
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $refresh_token,
@@ -248,7 +262,7 @@ class AuthController extends Controller
                 'scope' => '',
             ]);
 
-            // 4️ Issue new access token
+            //  Issue new access token
             $response = $this->server->respondToAccessTokenRequest($psrRequest, new Psr7Response);
             $token = json_decode($response->getBody()->__toString(), true);
 
