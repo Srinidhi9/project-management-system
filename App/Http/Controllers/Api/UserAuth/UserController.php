@@ -20,17 +20,19 @@ class UserController extends Controller
 {
     /**
      * Display a listing of users (Admin only).
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @param Request $request
+     * @return JsonResponse
      */
     public function index(Request $request)
     {
-        if (!auth()->user()->is_admin) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized. Only admins can register users.'
-            ], 403);
-        }
+        $user = Auth::user();
+
+            if (!$user || !$user->is_admin) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Unauthorized. Only admins can view all users.',
+                ], 403);
+            }
 
         // Fetch all users
         $users = User::all();
@@ -42,7 +44,7 @@ class UserController extends Controller
     } // End Function
 
     /**
-     * Method to display the logged-in user's profile details.
+     * Display the profile details of the logged-in user.
      * @return JsonResponse
      * @throws Exception
      */
@@ -71,18 +73,42 @@ class UserController extends Controller
         }
     } // End Function
 
+    /**
+     * Update the authenticated user's personal details.
+     * @param Request $request
+     * @param mixed $id
+     * @return JsonResponse
+     */
     public function updatePersonal(Request $request, $id): JsonResponse
     {
         try {
-            $user = Auth::user();
+            $authUser = Auth::user();
 
-            if (!$user) {
+            if (!$authUser) {
                 return response()->json([
                     'status' => 'Error',
                     'message' => 'Unauthenticated user.'
                 ], 401);
             }
 
+            // Find the target user
+            $user = User::find($id);
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'User not found.'
+                ], 404);
+            }
+
+            // Check permissions — user can only update self unless admin
+            if ($authUser->id !== $user->id && !$authUser->is_admin) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'You are not authorized to update this user.'
+                ], 403);
+            }
+            // Validate input
             $request->validate([
                 'first_name' => 'sometimes|required|string|max:255',
                 'last_name' => 'sometimes|required|string|max:255',
@@ -90,6 +116,7 @@ class UserController extends Controller
                 'phone_number' => 'sometimes|nullable|string|max:20',
             ]);
 
+            // Update user details
             $user->update($request->only([
                 'first_name',
                 'last_name',
@@ -97,6 +124,7 @@ class UserController extends Controller
                 'phone_number',
             ]));
 
+            // Refresh user instance
             $user->refresh();
 
             return response()->json([
@@ -105,14 +133,25 @@ class UserController extends Controller
                 'data' => $user
             ], 200);
 
+        } catch (ValidationException $ex) {
+            // Handle validation errors separately
+            return response()->json([
+                'status' => 'Validation Error',
+                'message' => $ex->errors(),
+            ], 422);
         } catch (Exception $exception) {
             return response()->json([
                 'status' => 'Error',
                 'message' => $exception->getMessage(),
             ], 500);
         }
-    }
+    } // End Function
 
+    /**
+     * Display details of a specific user.
+     * @param mixed $id
+     * @return JsonResponse
+     */
     public function show($id): JsonResponse
     {
         try {
@@ -157,14 +196,15 @@ class UserController extends Controller
     }// End Function
 
     /**
-     * allow to delete the User
+     * Delete a user (self or by Admin).
      * @param mixed $id
      * @return JsonResponse
      */
     public function destroy($id): JsonResponse
     {
         try {
-            $authUser = Auth::user(); // Logged-in user
+
+            $authUser = Auth::user(); 
 
             if (!$authUser) {
                 return response()->json([
@@ -206,5 +246,4 @@ class UserController extends Controller
             ], 500);
         }
     }// End Function
-
 }
