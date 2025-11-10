@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
 
         User::insert([
             'first_name' => 'Omincs',
-            'last_name' => 'Admin',
+            'last_name' => 'Admin1',
             'email' => 'admin1@example.com',
             'password' => Hash::make('Admin@123'),
             'phone_number' => '1234567890',
