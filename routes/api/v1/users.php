@@ -57,6 +57,8 @@ Route::group(['middleware' => ['auth:api']], function(){
 
     Route::post('user/personal/{id}', [UserController::class, 'updatePersonal'])->name('users.update');
 
+    Route::post('/user/{id}/deactivate', [UserController::class, 'deactivate'])->name('user.deactivate');
+
     
 });
 

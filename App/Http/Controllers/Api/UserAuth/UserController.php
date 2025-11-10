@@ -27,12 +27,12 @@ class UserController extends Controller
     {
         $user = Auth::user();
 
-            if (!$user || !$user->is_admin) {
-                return response()->json([
-                    'status' => 'Error',
-                    'message' => 'Unauthorized. Only admins can view all users.',
-                ], 403);
-            }
+        if (!$user || !$user->is_admin) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => 'Unauthorized. Only admins can view all users.',
+            ], 403);
+        }
 
         // Fetch all users
         $users = User::all();
@@ -189,8 +189,8 @@ class UserController extends Controller
 
         } catch (Exception $exception) {
             return response()->json([
-                'status' => 'Error',    
-                 'message' => $exception->getMessage(),
+                'status' => 'Error',
+                'message' => $exception->getMessage(),
             ], 500);
         }
     }// End Function
@@ -204,7 +204,7 @@ class UserController extends Controller
     {
         try {
 
-            $authUser = Auth::user(); 
+            $authUser = Auth::user();
 
             if (!$authUser) {
                 return response()->json([
@@ -242,6 +242,60 @@ class UserController extends Controller
         } catch (Exception $exception) {
             return response()->json([
                 'status' => 'error',
+                'message' => $exception->getMessage(),
+            ], 500);
+        }
+    }// End Function
+
+    public function deactivate($id): JsonResponse
+    {
+        try {
+            $authUser = Auth::user();
+
+            if (!$authUser) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Unauthenticated user.'
+                ], 401);
+            }
+
+            // Find the target user
+            $user = User::find($id);
+
+            if (!$user) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'User not found.'
+                ], 404);
+            }
+
+            // Check permissions — Only admin or the user can deactivate
+            if ($authUser->id !== $user->id && !$authUser->is_admin) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'You are not authorized to deactivate this user.'
+                ], 403);
+            }
+
+            // Deactivate user
+            $user->is_active = false;
+            $user->save();
+
+            // Revoke all tokens (for security)
+            $user->tokens()->update(['revoked' => true]);
+            DB::table('oauth_refresh_tokens')
+                ->where('user_id', $user->id)
+                ->update(['revoked' => true]);
+
+            return response()->json([
+                'status' => 'Success',
+                'message' => 'User deactivated successfully.',
+                'data' => $user
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'Error',
                 'message' => $exception->getMessage(),
             ], 500);
         }
