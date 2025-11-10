@@ -38,6 +38,7 @@ class TwoFactorController extends Controller
 
             $user = User::find($id);
 
+            // Check if the authenticated user is an admin
             if (!$user) {
                 return response()->json([
                     'success' => false,
@@ -74,156 +75,174 @@ class TwoFactorController extends Controller
     } // End Function
 
     /**
-     * Get the QR-Codes of the user in SVG format
-     *
-     * @param  $id
+     * Display the user's Two-Factor Authentication QR code in SVG format.
      * @return JsonResponse
-     * @throws Exception
      */
     public function show(): JsonResponse
     {
         try {
 
-            $user = auth()->user(); 
+            $user = Auth::user();
 
+            // Check if the authenticated user is an admin
             if (!$user) {
-            return response()->json([
-                'status' => 'Error',
-                'message' => 'Unauthenticated user.',
-            ], 401);
-        }
-            if ($user->two_factor_secret != null){
-                $svg = $user->twoFactorQrCodeSvg();
-
                 return response()->json([
-                    'status' => 'Success',
-                    'svg' => $svg,
-                ],200);
-            } else {
-                return response()->json([
-                    'status' => 'Error',
-                    'message' => 'Please enable the two factor authentication',
-                ],404);
+                    'status' => 'false',
+                    'message' => 'Unauthenticated. Please log in first.',
+                ], 401);
             }
-        } catch (Exception $exception)
-        {
+
+            //Check if 2FA is enabled
+            if (empty($user->two_factor_secret)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Two-Factor Authentication is not enabled for this user.',
+                ], 404);
+            }
+
+            //Generate QR Code in SVG format
+            $svg = $user->twoFactorQrCodeSvg();
+
             return response()->json([
-                'status' => 'Error',
+                'success' => true,
+                'message' => 'Two-Factor Authentication QR code retrieved successfully.',
+                'data' => [
+                    'qr_svg' => $svg,
+                ],
+            ], 200);
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'false',
                 'message' => $exception->getMessage(),
             ], 500);
         }
     } // End Function
+
 
     /**
      * Get the Recovery Codes of the QR Code in case of mobile loss
-     *
      * @return JsonResponse
-     * @throws Exception
      */
-    public function index():JsonResponse
+    public function index(): JsonResponse
     {
         try {
-            
+
             $user = Auth::user();
 
+            // Check if the authenticated user is an admin
             if (!$user) {
-            return response()->json([
-                'status' => 'Error',
-                'message' => 'Unauthenticated user.',
-            ], 401);
-        }
-            if ($user->two_factor_secret != null){
-
-                $recovery_codes = json_decode(decrypt($user->two_factor_recovery_codes));
-                
-                return response()->json([
-                    'status' => 'Success',
-                    'recoveryCodes' => $recovery_codes,
-                ],200);
-            } else {
                 return response()->json([
                     'status' => 'Error',
-                    'message' => 'Please enable the two factor authentication',
-                ],404);
+                    'message' => 'Unauthenticated user.',
+                ], 401);
             }
-        } catch (Exception $exception)
-        {
+
+            //Check if 2FA is enabled
+            if (empty($user->two_factor_secret)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Two-Factor Authentication is not enabled for this user.',
+                ], 404);
+            }
+
+            //Decrypt recovery codes safely
+
+            $recoveryCodes = json_decode(decrypt($user->two_factor_recovery_codes), true);
+
             return response()->json([
-                'status' => 'Error',
+                'success' => true,
+                'message' => 'Two-Factor Authentication recovery codes retrieved successfully.',
+                'data' => [
+                    'recovery_codes' => $recoveryCodes,
+                ],
+            ], 200);
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'false',
                 'message' => $exception->getMessage(),
             ], 500);
         }
     } // End Function
 
+
     /**
-     * Enable two factor authentication for the user.
-     *
-     * @param  EnableTwoFactorAuthentication  $enable
+     * Enable Two-Factor Authentication (2FA) for the authenticated user
+     * @param EnableTwoFactorAuthentication $enable
      * @return JsonResponse
-     * @throws Exception
      */
-    public function store(EnableTwoFactorAuthentication $enable):JsonResponse
+    public function store(EnableTwoFactorAuthentication $enable): JsonResponse
     {
         try {
 
             $user = Auth::user();
-            if ($user->two_factor_secret == null){
-                $enable($user);
 
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'The two factor authentication is enabled successfully',
-                ],200);
-            } else {
+            // Check if the authenticated user exists
+            if (!$user) {
                 return response()->json([
                     'status' => 'Error',
-                    'message' => 'two factor authentication is enabled already',
-                ],400);
+                    'message' => 'Unauthenticated user.',
+                ], 401);
             }
-        } catch (Exception $exception)
-        {
+
+            // Check if 2FA is already enabled
+            if ($user->two_factor_secret !== null) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Two-factor authentication is already enabled.',
+                ], 400);
+            }
+
+            // Enable 2FA for user
+            $enable($user);
+
             return response()->json([
-                'status' => 'Error',
+                'status' => 'Success',
+                'message' => 'Two-factor authentication has been enabled successfully.',
+            ], 200);
+
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'false',
                 'message' => $exception->getMessage(),
             ], 500);
         }
     } // End Function
 
     /**
-     * Disable two factor authentication for the user.
-     *
-     * @param  DisableTwoFactorAuthentication  $disable
+     * Disable Two-Factor Authentication (2FA) for the authenticated user
+     * @param  DisableTwoFactorAuthentication $disable
      * @return JsonResponse
-     * @throws Exception
      */
-    public function destroy(DisableTwoFactorAuthentication $disable):JsonResponse
+    public function destroy(DisableTwoFactorAuthentication $disable): JsonResponse
     {
         try {
 
             $user = auth()->user();
 
-             if (!$user) {
-            return response()->json([
-                'status' => 'Error',
-                'message' => 'Unauthenticated user.',
-            ], 401);
-        }
-            if ($user->two_factor_secret != null) {
-
-                $disable($user);
-
-                return response()->json([
-                    'status' => 'success',
-                    'message' => 'The two factor authentication is disabled successfully',
-                ],200);
-            } else {
+            // Check if the authenticated user exists
+            if (!$user) {
                 return response()->json([
                     'status' => 'Error',
-                    'message' => 'Please enable the two factor authentication',
-                ],404);
+                    'message' => 'Unauthenticated user.',
+                ], 401);
             }
-        } catch (Exception $exception)
-        {
+            // Check if 2FA is enabled
+            if ($user->two_factor_secret === null) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Two-factor authentication is not enabled for this user.',
+                ], 404);
+            }
+
+            // Disable Two-Factor Authentication
+            $disable($user);
+
+            return response()->json([
+                'status' => 'Success',
+                'message' => 'Two-factor authentication has been disabled successfully.',
+            ], 200);
+
+        } catch (Exception $exception) {
             return response()->json([
                 'status' => 'Error',
                 'message' => $exception->getMessage(),
@@ -231,59 +250,87 @@ class TwoFactorController extends Controller
         }
     } // End Function
 
-     /**
-     * Verify two factor authentication for the user.
-     * @param  Request  $request
-     * @param  $id
+
+    /**
+     * Verify Two-Factor Authentication (2FA) using either verification code or recovery code
+     * @param Request $request
+     * @param mixed $id
      * @return JsonResponse
-     * @throws Exception
      */
-    public function verify(Request $request, $id):JsonResponse
+    public function verify(Request $request, $id): JsonResponse
     {
         try {
+            // Validate the request inputs
             $request->validate([
                 'recovery_code' => 'required_without_all:verify_code',
                 'verify_code' => 'required_without_all:recovery_code'
             ]);
-            if ($request->recovery_code != null){
-                $this->recovery_code = $request->recovery_code;
-                $code_first = collect(User::find($id)->recoveryCodes())->first(function ($code) {
-                    return hash_equals($this->recovery_code, $code) ? $code : null;
-                });
-                if ($code_first != null){
-                    User::find($id)->replaceRecoveryCode($code_first);
-                    return response()->json([
-                        'status' => 'success',
-                        'message' => 'The two factor authentication is success',
-                    ],200);
-                } else {
-                    return response()->json([
-                        'status' => 'Error',
-                        'message' => 'Please enter the correct recovery code and try again!',
-                    ], 422);
-                }
-            } else {
-                $this->verify_code = $request->verify_code;
-                $user = DB::table('users')->where('id',$id)->first();
-                $code_verify = $this->verify_code && app(TwoFactorAuthenticationProvider::class)->verify(
-                        decrypt($user->two_factor_secret), $this->verify_code);
-                if ($code_verify){
-                    return response()->json([
-                        'status' => 'success',
-                        'message' => 'The two factor authentication is success',
-                    ],200);
-                } else {
-                    return response()->json([
-                        'status' => 'Error',
-                        'message' => 'Please enter the correct code and try again!',
-                    ], 422);
-                }
+
+            $user = User::find($id);
+
+            // Check if user exists
+            if (!$user) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'User not found.',
+                ], 404);
             }
-        } catch (ValidationException $exception)
-        {
+
+            // Ensure 2FA is enabled
+            if ($user->two_factor_secret === null) {
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Two-factor authentication is not enabled for this user.',
+                ], 400);
+            }
+
+            // Verify using recovery code
+            if ($request->recovery_code != null) {
+
+                $recoveryCode = $request->input('recovery_code');
+
+                $matchedCode = collect($user->recoveryCodes())->first(function ($code) use ($recoveryCode) {
+                    return hash_equals($recoveryCode, $code);
+                });
+
+                if ($matchedCode) {
+                    $user->replaceRecoveryCode($matchedCode);
+
+                    return response()->json([
+                        'status' => 'Success',
+                        'message' => 'Two-factor authentication verified successfully using recovery code.',
+                    ], 200);
+                }
+
+                return response()->json([
+                    'status' => 'Error',
+                    'message' => 'Invalid recovery code. Please try again.',
+                ], 422);
+            }
+
+            // Verify using verification code
+            $verifyCode = $request->input('verify_code');
+
+            $isValid = app(TwoFactorAuthenticationProvider::class)->verify(
+                decrypt($user->two_factor_secret),
+                $verifyCode
+            );
+
+            if ($isValid) {
+                return response()->json([
+                    'status' => 'Success',
+                    'message' => 'Two-factor authentication verified successfully.',
+                ], 200);
+            }
+
             return response()->json([
                 'status' => 'Error',
-                'message' => $exception,
+                'message' => 'Invalid verification code. Please try again.',
+            ], 422);
+        } catch (Exception $exception) {
+            return response()->json([
+                'status' => 'Error',
+                'message' => $exception->getMessage(),
             ], 500);
         }
     } // End Function
