@@ -26,11 +26,13 @@ class User extends Authenticatable implements OAuthenticatable
         'first_name',
         'last_name',
         'email',
+        'password',
         'phone_number',
         'two_factor_confirmed_at',
         'last_login',
         'is_admin',
         'is_active',
+        'profile_photo', 
     ];
 
     /**
