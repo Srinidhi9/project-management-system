@@ -21,44 +21,42 @@ use App\Http\Controllers\Api\UserAuth\UserController;
 
 Route::prefix('user')->group(function () {
 
-    Route::post('/get-client-tokens', [TokensController::class, 'index']);
 
-    Route::post('register',[AdminRegisterController::class, 'register'])->middleware('auth:api', 'role:api,1');
-
-    Route::post('/login', [AuthController::class, 'login']);
-
-    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api');
+    Route::post('/login', [AuthController::class, 'login'])->name('user.login');
     
-    Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
+    Route::post('/register',[AdminRegisterController::class, 'register'])->middleware('auth:api')->name('user.register');
+
+    Route::post('passwordConfirmation/{id}', [TwoFactorController::class, 'passwordConfirmation'])->name('password-confirm');
+
+    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api')->name('user.logout');
 
 
 });
+Route::group(['prefix' =>'twoFactorAuth'],function (){
 
-Route::group(['middleware' => ['auth:api'], 'prefix' => 'user'],function(){
+    Route::post('enable', [TwoFactorController::class, 'store'])->name('2FA.enable');
 
-    Route::post('enable', [TwoFactorController::class, 'store']);
+    Route::get('QRCode', [TwoFactorController::class, 'show'])->name('2FA.qrCode');
 
-    Route::get('QRCode', [TwoFactorController::class, 'show']);
+    Route::get('recoveryCodes', [TwoFactorController::class, 'index'])->name('2FA.recoveryCodes');
 
-    Route::get('recoveryCodes', [TwoFactorController::class, 'index']);
-
-    Route::delete('disable', [TwoFactorController::class, 'destroy']);
-   
+    Route::delete('disable', [TwoFactorController::class, 'destroy'])->name('2FA.disable');
 });
 
-Route::post('passwordConfirmation/{id}', [TwoFactorController::class, 'passwordConfirmation']);
+
 
 Route::group(['middleware' => ['auth:api']], function(){
 
-    Route::get('users', [UserController::class, 'index'])->middleware( 'role:api,1');
+    Route::get('users', [UserController::class, 'index'])->name('user.index');
 
-    Route::get('user/profile', [UserController::class, 'getUserProfile']);
+    Route::get('user/profile', [UserController::class, 'getUserProfile'])->name('user.profile');
 
-    Route::get('user/{id}', [UserController::class, 'show']);
+    Route::get('user/{id}', [UserController::class, 'show'])->name('user.show');
 
-    Route::delete('users/{id}', [UserController::class, 'destroy'])->middleware( 'role:api,1');
+    Route::delete('users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    Route::post('user/personal/{id}', [UserController::class, 'updatePersonal'])->name('users.update');
 
     
 });
 
-Route::post('user/personal/{id}', [UserController::class, 'updatePersonal']);
