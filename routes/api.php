@@ -26,6 +26,15 @@ Route::prefix('v1')->group(function () {
 
 });
 
+Route::group(['prefix' => 'v1/client'], function () {
+
+    Route::post('/token', [TokensController::class, 'index'])->name('api.client.token');
+
+    Route::post('/refreshToken', [AuthController::class, 'refreshToken'])->name('api.client.refreshToken');
+
+
+});
+
 
 
 
