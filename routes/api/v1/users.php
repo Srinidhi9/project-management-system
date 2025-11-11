@@ -28,7 +28,7 @@ Route::prefix('user')->group(function () {
 
     Route::post('passwordConfirmation/{id}', [TwoFactorController::class, 'passwordConfirmation'])->name('password-confirm');
 
-    Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:api')->name('user.logout');
+    
 
 
 });
@@ -41,23 +41,26 @@ Route::group(['prefix' =>'twoFactorAuth'],function (){
     Route::get('recoveryCodes', [TwoFactorController::class, 'index'])->name('2FA.recoveryCodes');
 
     Route::delete('disable', [TwoFactorController::class, 'destroy'])->name('2FA.disable');
+
 });
 
 
 
 Route::group(['middleware' => ['auth:api']], function(){
 
-    Route::get('users', [UserController::class, 'index'])->name('user.index');
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
 
-    Route::get('user/profile', [UserController::class, 'getUserProfile'])->name('user.profile');
+    Route::get('user/profile', [UserController::class, 'getUserProfile'])->name('users.profile');
 
-    Route::get('user/{id}', [UserController::class, 'show'])->name('user.show');
+    Route::get('user/{id}', [UserController::class, 'show'])->name('users.show');
 
     Route::delete('users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
 
     Route::post('user/personal/{id}', [UserController::class, 'updatePersonal'])->name('users.update');
 
-    Route::post('/user/{id}/deactivate', [UserController::class, 'deactivate'])->name('user.deactivate');
+    Route::post('/user/{id}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
+
+    Route::post('/logout', [AuthController::class, 'logout'])->name('user.logout');
 
     
 });
