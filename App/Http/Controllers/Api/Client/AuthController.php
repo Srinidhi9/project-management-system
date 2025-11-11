@@ -1,7 +1,7 @@
 <?php
- 
+
 namespace App\Http\Controllers\Api\Client;
- 
+
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -20,14 +20,16 @@ use Laravel\Passport\Token;
 use Laravel\Passport\RefreshToken;
 use Nyholm\Psr7\Response as Psr7Response;
 use Psr\Http\Message\ServerRequestInterface;
+use App\Models\User;
+use Exception;
 
 class AuthController extends Controller
 {
     use HandlesOAuthErrors, ConvertsPsrResponses;
- 
+
     protected $server;
     protected $tokens;
- 
+
     /**
      * Summary of __construct
      * @param AuthorizationServer $server
@@ -38,7 +40,7 @@ class AuthController extends Controller
         $this->server = $server;
         $this->tokens = $tokens;
     }
- 
+
     /**
      * Issue OAuth access token via Passport.
      * @param ServerRequestInterface $request
@@ -49,14 +51,14 @@ class AuthController extends Controller
         return $this->withErrorHandling(function () use ($request) {
             $response = $this->server->respondToAccessTokenRequest($request, new Psr7Response);
             $token = json_decode($response->getBody()->__toString(), true);
- 
+
             return response()->json([
                 'status' => 'Success',
                 'token' => $token
             ], 200);
         });
     }
- 
+
     /**
      * User login using email/password and issue OAuth token.
      * @param ServerRequestInterface $request
@@ -70,27 +72,27 @@ class AuthController extends Controller
             $password = $params['password'];
             $client_id = $params['client_id'];
             $client_secret = $params['client_secret'];
- 
+
             // Authenticate user
             $this->authenticate($email, $password);
             $user = Auth::user();
-            
+
             $user->update(['last_login' => now()]);
 
- 
+
             //  Validate client credentials
             $client = DB::table('oauth_clients')
                 ->where('id', $client_id)
                 ->where('revoked', false)
                 ->first();
- 
+
             if (!$client) {
                 return response()->json([
                     'status' => 'Error',
                     'message' => 'Invalid client ID.'
                 ], 404);
             }
- 
+
             //  Ensure grant types include "password"
             $grantTypes = json_decode($client->grant_types, true);
             if (!in_array('password', $grantTypes)) {
@@ -99,10 +101,10 @@ class AuthController extends Controller
                     'message' => 'This client is not authorized for password grants.'
                 ], 403);
             }
- 
+
             //  Issue OAuth token
             $tokenResponse = $this->issueToken($request);
- 
+
             //  Return token + user info
             return response()->json([
                 'status' => 'Success',
@@ -121,8 +123,8 @@ class AuthController extends Controller
                 'line' => $ex->getLine(),
             ], 500);
         }
-    }
- 
+    }// End Function
+
     /**
      * Authenticate user credentials.
      * @param mixed $email
@@ -131,18 +133,18 @@ class AuthController extends Controller
     public function authenticate($email, $password): void
     {
         $this->ensureIsNotRateLimited($email);
- 
+
         if (!Auth::attempt(['email' => $email, 'password' => $password])) {
             RateLimiter::hit($this->throttleKey($email));
- 
+
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
         }
- 
+
         RateLimiter::clear($this->throttleKey($email));
     }
- 
+
     /**
      * Check Login Rate Limit
      * @param mixed $email
@@ -153,11 +155,11 @@ class AuthController extends Controller
         if (!RateLimiter::tooManyAttempts($this->throttleKey($email), 5)) {
             return;
         }
- 
+
         event(new Lockout(new Request()));
- 
+
         $seconds = RateLimiter::availableIn($this->throttleKey($email));
- 
+
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
                 'seconds' => $seconds,
@@ -175,32 +177,48 @@ class AuthController extends Controller
     {
         return Str::lower($email);
     }
- 
+
     /**
-     * Logout and revoke all tokens.
+     * Summary of logout
      * @return JsonResponse
      */
-    public function logout(): JsonResponse
+    public function logout(Request $request)
     {
-        $user = Auth::guard('api')->user();
- 
-        if (!$user) {
+        try {
+            $user = Auth::guard('api')->user();
+
+            if (!$user) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User not authenticated.'
+                ], 401);
+            }
+
+            $token = $user->token();
+
+            if ($token) {
+                // Revoke access token
+                $token->revoke();
+
+                // Revoke associated refresh tokens
+                \DB::table('oauth_refresh_tokens')
+                    ->where('access_token_id', $token->id)
+                    ->update(['revoked' => true]);
+            }
+
             return response()->json([
-                'status' => 'Error',
-                'message' => 'User not authenticated.',
-            ], 401);
+                'success' => true,
+                'message' => 'Logout successful and tokens revoked.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Logout failed.',
+                'error' => $e->getMessage()
+            ], 500);
         }
- 
-        $tokenIds = $user->tokens->pluck('id');
- 
-        Token::whereIn('id', $tokenIds)->update(['revoked' => true]);
-        RefreshToken::whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
- 
-        return response()->json([
-            'status' => 'Success',
-            'message' => 'Logged out successfully.'
-        ], 200);
-    }
+    }// End Function
+
 
 
     /**
@@ -278,5 +296,5 @@ class AuthController extends Controller
                 'line' => $ex->getLine(),
             ], 500);
         }
-    }
+    }// End Function
 }
