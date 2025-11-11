@@ -247,6 +247,11 @@ class UserController extends Controller
         }
     }// End Function
 
+    /**
+     * Method to Destroy authentication session
+     * @param mixed $id
+     * @return JsonResponse
+     */
     public function deactivate($id): JsonResponse
     {
         try {
@@ -259,7 +264,6 @@ class UserController extends Controller
                 ], 401);
             }
 
-            // Find the target user
             $user = User::find($id);
 
             if (!$user) {
@@ -269,7 +273,7 @@ class UserController extends Controller
                 ], 404);
             }
 
-            // Check permissions — Only admin or the user can deactivate
+            // Check permissions
             if ($authUser->id !== $user->id && !$authUser->is_admin) {
                 return response()->json([
                     'status' => 'Error',
@@ -281,15 +285,20 @@ class UserController extends Controller
             $user->is_active = false;
             $user->save();
 
-            // Revoke all tokens (for security)
-            $user->tokens()->update(['revoked' => true]);
-            DB::table('oauth_refresh_tokens')
-                ->where('user_id', $user->id)
-                ->update(['revoked' => true]);
+            // Revoke all access tokens
+            $tokens = $user->tokens()->get();
+            foreach ($tokens as $token) {
+                $token->revoke();
+
+                // Revoke related refresh tokens
+                DB::table('oauth_refresh_tokens')
+                    ->where('access_token_id', $token->id)
+                    ->update(['revoked' => true]);
+            }
 
             return response()->json([
                 'status' => 'Success',
-                'message' => 'User deactivated successfully.',
+                'message' => 'User deactivated and all tokens revoked successfully.',
                 'data' => $user
             ], 200);
 
@@ -299,5 +308,5 @@ class UserController extends Controller
                 'message' => $exception->getMessage(),
             ], 500);
         }
-    }// End Function
+    } // End Function
 }
