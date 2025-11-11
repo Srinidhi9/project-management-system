@@ -23,30 +23,19 @@ Route::prefix('user')->group(function () {
 
 
     Route::post('/login', [AuthController::class, 'login'])->name('user.login');
-    
-    Route::post('/register',[AdminRegisterController::class, 'register'])->middleware('auth:api')->name('user.register');
+
+    Route::post('/register', [AdminRegisterController::class, 'register'])->middleware('auth:api')->name('user.register');
 
     Route::post('passwordConfirmation/{id}', [TwoFactorController::class, 'passwordConfirmation'])->name('password-confirm');
 
-    
 
 
-});
-Route::group(['prefix' =>'twoFactorAuth'],function (){
-
-    Route::post('enable', [TwoFactorController::class, 'store'])->name('2FA.enable');
-
-    Route::get('QRCode', [TwoFactorController::class, 'show'])->name('2FA.qrCode');
-
-    Route::get('recoveryCodes', [TwoFactorController::class, 'index'])->name('2FA.recoveryCodes');
-
-    Route::delete('disable', [TwoFactorController::class, 'destroy'])->name('2FA.disable');
 
 });
 
 
 
-Route::group(['middleware' => ['auth:api']], function(){
+Route::group(['middleware' => ['auth:api']], function () {
 
     Route::get('users', [UserController::class, 'index'])->name('users.index');
 
@@ -62,6 +51,18 @@ Route::group(['middleware' => ['auth:api']], function(){
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('user.logout');
 
-    
+
+    Route::group(['prefix' => 'twoFactorAuth'], function () {
+
+        Route::post('enable', [TwoFactorController::class, 'store'])->name('2FA.enable');
+
+        Route::get('QRCode', [TwoFactorController::class, 'show'])->name('2FA.qrCode');
+
+        Route::get('recoveryCodes', [TwoFactorController::class, 'index'])->name('2FA.recoveryCodes');
+
+        Route::delete('disable', [TwoFactorController::class, 'destroy'])->name('2FA.disable');
+
+    });
+
 });
 
