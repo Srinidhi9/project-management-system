@@ -1,0 +1,19 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\ProjectsRoles;
+
+class Roles extends Model
+{
+    use HasFactory;
+    protected $fillable = [
+        'name',
+    ];
+
+    public function projectsRoles() {
+        return $this->hasMany(ProjectsRoles::class, 'roles_id');
+    }
+}
