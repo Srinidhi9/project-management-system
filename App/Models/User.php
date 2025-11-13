@@ -58,4 +58,23 @@ class User extends Authenticatable implements OAuthenticatable
             // 'email_verified_at' => 'datetime',
         ];
     }
+
+    // User can be part of many projects
+    public function projectMembers()
+    {
+        return $this->hasMany(ProjectsMembers::class, 'users_id');
+    }
+
+     // User can create multiple projects
+    public function createdProjects()
+    {
+        return $this->hasMany(Projects::class, 'created_by');
+    }
+
+     // A user can belong to many projects (through pivot table)
+    public function projects()
+    {
+        return $this->belongsToMany(Projects::class, 'project_members', 'user_id', 'project_id');
+    }
+
 }
