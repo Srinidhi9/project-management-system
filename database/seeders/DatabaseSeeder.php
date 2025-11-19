@@ -2,10 +2,13 @@
 
 namespace Database\Seeders;
 
+
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+
 
 class DatabaseSeeder extends Seeder
 {
@@ -36,7 +39,7 @@ class DatabaseSeeder extends Seeder
             'phone_number' => '1234567891',
             'is_admin' => false,
             'is_active' => true,
-            
+
         ]);
 
         User::insert([
@@ -47,7 +50,11 @@ class DatabaseSeeder extends Seeder
             'phone_number' => '1234567892',
             'is_admin' => false,
             'is_active' => true,
-            
+
+        ]);
+
+        $this->call([
+            RolesSeeder::class,
         ]);
 
     }

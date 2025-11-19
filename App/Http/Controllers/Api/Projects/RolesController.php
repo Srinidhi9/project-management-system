@@ -30,7 +30,7 @@ class RolesController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
-    }
+    }//END FUNCTION
 
     /**
      * Store a newly created role in storage.
@@ -77,7 +77,7 @@ class RolesController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
-    }
+    }//END FUNCTION
 
     /**
      * Update the specified role in storage.
@@ -88,6 +88,20 @@ class RolesController extends Controller
     public function update(Request $request, $id): JsonResponse
     {
         try{
+
+            $user = Auth::user();
+            if (!$user->is_admin) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Only admins can update roles.'
+                ], 403);
+            }
+
+            // Validate input
+            $data = $request->validate([
+                'name' => 'required|string|unique:roles,name,' . $id,
+            ]);
+
             $role = Roles::find($id);
 
             if (!$role) {
@@ -96,12 +110,7 @@ class RolesController extends Controller
                     'message' => 'Role not found.',
                 ], 404);
             }
-
-            // Validate input
-            $data = $request->validate([
-                'name' => 'required|string|unique:roles,name,' . $id,
-            ]);
-
+            
             // Check for existing role name conflict
             if ($role->name !== $data['name'] && Roles::where('name', $data['name'])->exists()) {
                 return response()->json([
@@ -124,7 +133,7 @@ class RolesController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
-    }
+    }//END FUNCTION
 
     /**
      * Remove the specified role from storage.
@@ -168,5 +177,5 @@ class RolesController extends Controller
                 'error' => $e->getMessage(),
             ], 500);
         }
-    }
+    }//END FUNCTION
 }
