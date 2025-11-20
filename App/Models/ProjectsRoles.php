@@ -28,8 +28,7 @@ class ProjectsRoles extends Model
     }
 
     // has many members assigned to this project-role
-    public function members()
-    {
+    public function members(){
         return $this->hasMany(ProjectsMembers::class, 'projects_roles_id');
     }
 }
