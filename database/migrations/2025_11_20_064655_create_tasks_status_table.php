@@ -11,12 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('tasks_statuses', function (Blueprint $table) {
+        Schema::create('tasks_status', function (Blueprint $table) {
             $table->id();
             $table->string('name');
             $table->integer('display_order')->nullable();
             $table->timestamps();
         });
+
+        // Insert the records perfectly and then move on
+        Artisan::call('db:seed', [
+            '--class' => 'TaskStatusSeeder',
+            '--force' => true
+        ]);
     }
 
     /**
@@ -24,6 +30,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('tasks_statuses');
+        Schema::dropIfExists('tasks_status');
     }
 };

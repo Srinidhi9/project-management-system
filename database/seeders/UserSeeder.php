@@ -1,0 +1,47 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Hash;
+
+class UserSeeder extends Seeder
+{
+    public function run()
+    {
+        User::insert([
+            'first_name' => 'Omincs',
+            'last_name' => 'Admin1',
+            'email' => 'admin1@example.com',
+            'password' => Hash::make('Admin@123'),
+            'phone_number' => '1234567890',
+            'is_admin' => true,
+            'is_active' => true,
+        ]);
+
+        User::insert([
+            'first_name' => 'Omincs',
+            'last_name' => 'User1',
+            'email' => 'user1@example.com',
+            'password' => Hash::make('User@123'),
+            'phone_number' => '1234567891',
+            'is_admin' => false,
+            'is_active' => true,
+
+        ]);
+
+        User::insert([
+            'first_name' => 'Omincs',
+            'last_name' => 'User2',
+            'email' => 'user2@example.com',
+            'password' => Hash::make('User@123'),
+            'phone_number' => '1234567892',
+            'is_admin' => false,
+            'is_active' => true,
+
+        ]);
+    }
+}

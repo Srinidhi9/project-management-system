@@ -45,7 +45,7 @@ return new class extends Migration {
 
         // Insert the records perfectly and then move on
         Artisan::call('db:seed', [
-            '--class' => 'DatabaseSeeder',
+            '--class' => 'UserSeeder',
             '--force' => true
         ]);
     }

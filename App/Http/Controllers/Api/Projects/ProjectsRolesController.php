@@ -36,7 +36,12 @@ class ProjectsRolesController extends Controller
         }
     }//END FUNCTION
 
-    //Add a new role to a project
+    /**
+     * Add a new role to a project
+     * @param \Illuminate\Http\Request $request
+     * @param mixed $projectId
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function store(Request $request, $projectId)
     {
         try {
@@ -60,7 +65,7 @@ class ProjectsRolesController extends Controller
 
             // Prevent duplicate project_role entries for same role
             $exists = ProjectsRoles::where('projects_id', $project->id)
-                                 ->where('roles_id', $validated['role_id'])
+                                 ->where('roles_id', $validated['roles_id'])
                                  ->first();
             if ($exists) {
                 return response()->json([

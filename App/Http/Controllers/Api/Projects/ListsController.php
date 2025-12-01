@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Projects;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use App\Models\Lists;
 use Illuminate\Support\Facades\Auth;
 
@@ -39,7 +40,7 @@ class ListsController extends Controller
 
     /**
      * store a newly created list in storage.
-     * @param \Illuminate\Http\Request $request
+     * @param Request $request
      * @return void
      */
     public function store(Request $request, $projectId)
@@ -56,10 +57,14 @@ class ListsController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+            'display_order' => 'nullable|integer',
         ]);
 
-        $validated['project_id'] = $projectId;
+        $validated['display_order'] =
+                $validated['display_order'] ??
+                ((Lists::where('projects_id', $projectId)->max('display_order')?? 0) + 1);
+
+        $validated['projects_id'] = $projectId;
 
         $list = Lists::create($validated);
 
@@ -78,12 +83,43 @@ class ListsController extends Controller
     }//END FUNCTION
 
     /**
-     * Update a list
-     * @param \Illuminate\Http\Request $request
-     * @param mixed $id
-     * @return \Illuminate\Http\JsonResponse
+     * Show a specific list
+     * @param mixed $projectId
+     * @param mixed $listId
+     * @return JsonResponse
      */
-    public function update(Request $request, $id)
+    public function show($projectId, $listId)
+    {
+        try {
+            $user = Auth::user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+            }
+
+            $list = Lists::where('projects_id', $projectId)->findOrFail($listId);
+
+            return response()->json([
+                'success' => true,
+                'data' => $list
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error fetching list',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }//END FUNCTION
+
+
+    /**
+     * Update a list
+     * @param Request $request
+     * @param mixed $id
+     * @return JsonResponse
+     */
+    public function update(Request $request, $listId, $projectId)
     {
         try{
 
@@ -97,7 +133,7 @@ class ListsController extends Controller
             }
 
             // Find the list
-            $list = Lists::find($id);
+            $list = Lists::where('projects_id', $projectId)->findOrFail($listId);
 
             if (!$list) {
                 return response()->json([
@@ -109,7 +145,6 @@ class ListsController extends Controller
             // Validate input
             $data = $request->validate([
                 'name' => 'sometimes|required|string',
-                'description' => 'sometimes|nullable|string',
                 'display_order' => 'sometimes|nullable|integer',
             ]);
 
@@ -132,9 +167,9 @@ class ListsController extends Controller
     /**
      * Delete a list
      * @param mixed $id
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
-    public function destroy($id)
+    public function destroy($listId, $projectId)
     {
         try{
             $user = Auth::user();
@@ -147,7 +182,7 @@ class ListsController extends Controller
             }
 
             // Find the list
-            $list = Lists::find($id);
+            $list = Lists::where('projects_id', $projectId)->findOrFail($listId);
 
             if (!$list) {
                 return response()->json([

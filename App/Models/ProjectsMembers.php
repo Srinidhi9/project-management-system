@@ -30,7 +30,7 @@ class ProjectsMembers extends Model
     }   
 
     // The role of the member in the project
-    public function projectRoles() {
+    public function projectsRoles() {
         return $this->belongsTo(ProjectsRoles::class, 'projects_roles_id');
     }
 

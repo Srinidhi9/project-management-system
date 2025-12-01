@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Projects;
 use App\Http\Controllers\Controller;
 use App\Models\Projects;
 use App\Models\ProjectsMembers;
+use App\Models\ProjectsRoles;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -80,8 +81,8 @@ class ProjectsMembersController extends Controller
     {
         try {
             // Fetch project members
-            $projectMembers = ProjectsMembers::where('project_id', $projectId)
-                ->with('user:id,first_name,last_name,email', 'projectRole.role:id,name')
+            $projectMembers = ProjectsMembers::where('projects_id', $projectId)
+                ->with('user:id,first_name,last_name,email', 'projectsRoles.role:id,name')
                 ->get();
 
 
@@ -106,7 +107,7 @@ class ProjectsMembersController extends Controller
 
             $user = Auth::user();
             $project = Projects::findOrFail($projectId);
-            $member = ProjectMember::where('project_id', $projectId)->findOrFail($memberId);
+            $member = ProjectsMembers::where('projects_id', $projectId)->findOrFail($memberId);
 
 
             if (!$user->is_admin && $user->id !== Projects::find($projectId)->created_by) {
@@ -148,7 +149,7 @@ class ProjectsMembersController extends Controller
 
             $user = Auth::user();
             $project = Projects::findOrFail($projectId);
-            $member = ProjectsMembers::where('project_id', $projectId)->findOrFail($memberId);
+            $member = ProjectsMembers::where('projects_id', $projectId)->findOrFail($memberId);
 
 
             if (!$user->is_admin && $user->id !== $project->created_by) {

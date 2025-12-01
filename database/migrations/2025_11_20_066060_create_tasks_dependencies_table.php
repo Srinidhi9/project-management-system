@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('tasks_dependencies', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('tasks_id')->references('id')->on('tasks')->onDelete('cascade');
             $table->foreignId('dependency_tasks_id')->constrained('tasks')->onDelete('cascade');
             $table->string('dependency_type')->default('blocks'); // e.g., blocks, relates
             $table->foreignId('created_by')->nullable()->constrained('users')->onDelete('set null');

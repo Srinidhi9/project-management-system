@@ -18,6 +18,12 @@ return new class extends Migration
             $table->integer('display_order')->nullable();
             $table->timestamps();
         });
+
+        // Insert the records perfectly and then move on
+        Artisan::call('db:seed', [
+            '--class' => 'TagsSeeder',
+            '--force' => true
+        ]);
     }
 
     /**

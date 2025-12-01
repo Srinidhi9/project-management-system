@@ -12,6 +12,7 @@ class Lists extends Model
     protected $fillable = [
         'name',
         'projects_id',
+        'display_order', 
     ];
 
     // Each list belongs to project

@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('labels_id')->nullable()->constrained('labels')->onDelete('set null'); 
             $table->foreignId('lists_id')->nullable()->constrained('lists')->onDelete('set null');
             $table->integer('display_order')->nullable();
-            $table->foreignId('task_status_id')->nullable()->constrained('tasks_status')->onDelete('set null');
+            $table->foreignId('tasks_status_id')->nullable()->constrained('tasks_status')->onDelete('set null');
             $table->timestamp('start_date')->nullable();
             $table->timestamp('end_date')->nullable();
             $table->timestamps();
