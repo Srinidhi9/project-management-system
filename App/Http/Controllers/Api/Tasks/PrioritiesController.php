@@ -51,7 +51,7 @@ class PrioritiesController extends Controller
     public function index()
     {
         try {
-            $priorities = Priority::orderBy('display_order')->get();
+            $priorities = priorities::orderBy('display_order')->get();
 
             return response()->json([
                 'success' => true,

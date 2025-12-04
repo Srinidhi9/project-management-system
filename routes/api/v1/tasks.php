@@ -28,16 +28,13 @@ Route::group(['middleware' => ['auth:api']],function(){
 
     Route::put('/{id}/status', [TasksController::class, 'updateStatus'])->name('tasks.status.update');
 
-   
 
     Route::put('/tasks/{id}/move', [TasksController::class, 'move'])->name('tasks.lists.move');
-
 
 
     Route::post('/tasks/assign', [TasksAssigneesController::class, 'assign'])->name('tasks.assign');
 
     Route::post('/tasks/unassign', [TasksAssigneesController::class, 'unassign'])->name('tasks.unassignee');
-
 
 
     Route::get('/{task}/tags', [TasksTagsController::class, 'index'])->name('taks.tags.list');
@@ -90,6 +87,7 @@ Route::group(['middleware' => ['auth:api']],function(){
 
     Route::delete('tasklogs/{id}', [TaksLogsController::class, 'destroy'])->name('taskslogs.delete');
 
+
     Route::get('/labels', [LabelsController::class, 'index'])->name('labels.list');
 
     Route::post('/labels', [LabelsController::class, 'store'])->name('labels.create');
@@ -100,8 +98,8 @@ Route::group(['middleware' => ['auth:api']],function(){
 
     Route::delete('/labels/{id}', [LabelsController::class, 'destroy'])->name('labels.delete');
 
-    Route::get('/task-statuses', [TasksStatusController::class, 'index']);
 
+    Route::get('/task-statuses', [TasksStatusController::class, 'index']);
     
     Route::post('/task-statuses', [TasksStatusController::class, 'store']);
     
